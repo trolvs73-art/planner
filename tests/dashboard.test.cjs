@@ -7,7 +7,7 @@ const chrome=process.env.CHROME_PATH||(process.platform==='win32'&&['C:/Program 
 const url=pathToFileURL(path.resolve('index.html')).href;
 async function setup(t){
  const browser=await chromium.launch(chrome?{executablePath:chrome,headless:true}:{headless:true});t.after(()=>browser.close());
- const ctx=await browser.newContext({offline:true});await ctx.addInitScript(()=>{const RealDate=Date;window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[2027,0,15,12]));}static now(){return new RealDate(2027,0,15,12).getTime()}}});
+ const ctx=await browser.newContext({offline:true});await ctx.addInitScript(()=>{const RealDate=Date,originalInterval=window.setInterval;window.setInterval=(fn,delay,...args)=>{if(delay===60000)window.testMinute=fn;return originalInterval(fn,delay,...args)};window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[2027,0,15,12]));}static now(){return new RealDate(2027,0,15,12).getTime()}}});
  const page=await ctx.newPage();await page.goto(url);
  await page.evaluate(()=>{const edits=Object.fromEntries(BUILTIN.map(e=>[e.id,{status:'not-applicable'}]));const custom=[
  {id:'old',title:'Старое событие',date:'2026-12-01',type:'other',status:'not-started'},
@@ -58,4 +58,11 @@ test('границы периода, предупреждения и кален�
  await p.setViewportSize({width:390,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await custom(p,'2027-03-01','2027-02-01');assert.equal(await p.locator('#period-error').isVisible(),true);assert.equal(await p.locator('#events article').count(),0);
  await p.selectOption('#period','2027');assert.match(await p.locator('#period-label').innerText(),/01\.01\.2027 — 31\.12\.2027/);
+});
+
+
+test('напоминания обновляются после смены локальной даты без перезагрузки',async t=>{const p=await setup(t);assert.equal(await p.locator('#soon-count').innerText(),'3');
+ await p.evaluate(()=>{const Original=Date;window.Date=class extends Original{constructor(...args){super(...(args.length?args:[2027,0,16,12]))}static now(){return new Original(2027,0,16,12).getTime()}};window.testMinute()});
+ assert.equal(await p.locator('#soon-count').innerText(),'3');assert.equal(await p.locator('#overdue').innerText(),'2');assert.match(await p.locator('#overdue-events').innerText(),/Начало отсчёта/);
+ await p.evaluate(()=>{const Original=Date;window.Date=class extends Original{constructor(...args){super(...(args.length?args:[2027,0,17,12]))}};window.dispatchEvent(new Event('focus'))});assert.equal(await p.locator('#overdue').innerText(),'3');
 });

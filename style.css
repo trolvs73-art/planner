@@ -20,3 +20,8 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 @media(max-width:750px){.event{grid-template-columns:65px minmax(0,1fr)}.event-actions{grid-column:2;justify-self:start}}
 
 .event-actions{max-width:100%;min-width:0}.event button{white-space:normal}
+
+/* Читаемые подписи и одноколоночная компоновка на телефоне. */
+.hint,.stat span,.stat small,.section-heading p,.event p,.date small,.no-events,.weekday,footer,.viewbar{color:#4d6074}
+.eyebrow{color:#52677e}.chip.done{color:#4c5d6f}.chip.late{color:#9f382b}
+@media(max-width:750px){.stats,.filters,.form-grid{grid-template-columns:minmax(0,1fr)}}

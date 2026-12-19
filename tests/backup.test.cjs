@@ -27,7 +27,7 @@ test('отмена и ошибочные копии не изменяют дан
 
 test('при ошибке записи прежняя копия в хранилище остаётся, данные текущего сеанса можно выгрузить',async t=>{const page=await setup(t,()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(...args){if(window.blockWrites)throw new DOMException('full','QuotaExceededError');return original.apply(this,args)}});await seed(page,data);const original=await stored(page);const replacement=JSON.parse(JSON.stringify(data));replacement.profiles[1].name='Импортирован';const backup={format:'tax-planner-backup',version:1,data:replacement};
  await page.evaluate(()=>{window.blockWrites=true});await upload(page,backup,true);
- assert.equal(await page.locator('#storage-warning').isVisible(),true);assert.equal(await stored(page),original);
+ assert.equal(await page.locator('#storage-warning').isVisible(),true);assert.match(await page.locator('#storage-warning').innerText(),/Изменения не сохранены/);assert.equal(await stored(page),original);
  const exported=await download(page);assert.equal(exported.data.profiles[1].name,'Импортирован');await page.reload();assert.equal(await stored(page),original);
 });
 
@@ -37,4 +37,12 @@ test('при недоступном хранилище можно экспорт
 
 test('предыдущий формат копии восстанавливает профиль с одним режимом',async t=>{const page=await setup(t);const legacy={version:1,active:'old',profiles:[{id:'old',name:'Старый',entity:'ip',regime:'УСН',employees:false,custom:[{id:'event',title:'Событие',date:'2027-01-10',type:'report',done:true,completed:'2027-01-09'}],edits:{}}]};
  await upload(page,legacy,true);const saved=JSON.parse(await stored(page));assert.deepEqual(saved.profiles[0].regimes,['УСН']);assert.equal(saved.profiles[0].custom[0].done,true);await page.reload();assert.equal(await page.locator('#profile').inputValue(),'old');
+});
+
+
+test('копия восстанавливает допустимые формы суммы и даты после 9999 года',async t=>{const page=await setup(t);await page.click('#add-profile');await page.fill('#profile-form [name=name]','Профиль');await page.check('[name=regimes][value="УСН"]');await page.click('#profile-form button:not([type])');
+ for(const [title,date,amount] of [['Дальний платёж','10000-01-01','.5'],['Обычный платёж','2027-01-10','1e3'],['Нулевая сумма','2027-01-11','-0']]){await page.click('#add-event');await page.fill('#event-form [name=title]',title);await page.fill('#event-form [name=date]',date);await page.selectOption('#event-form [name=type]','payment');await page.fill('#event-form [name=amount]',amount);await page.click('#event-form button:not([type])')}
+ await page.selectOption('#period','all');const names=await page.locator('#events h3').allTextContents();assert(names.indexOf('Обычный платёж')<names.indexOf('Дальний платёж'));assert.doesNotMatch(await page.locator('#overdue-events').innerText(),/Дальний платёж/);
+ await page.selectOption('#period','custom');await page.fill('#period-start','2027-01-01');await page.fill('#period-end','10000-01-01');assert.equal(await page.locator('#period-error').isHidden(),true);assert.match(await page.locator('#events').innerText(),/Дальний платёж/);
+ const backup=await download(page);await page.click('#edit-profile');await page.fill('#profile-form [name=name]','Изменён');await page.click('#profile-form button:not([type])');const message=await upload(page,backup,true);assert.match(message[0],/Заменить/);const result=JSON.parse(await stored(page));assert.equal(result.profiles[0].custom.find(e=>e.title==='Дальний платёж').date,'10000-01-01');assert.deepEqual(result.profiles[0].custom.map(e=>e.amount),['.5','1e3','-0']);
 });
