@@ -44,6 +44,7 @@ test('пользовательский платёж: проверка полей
   await page.reload(); await page.selectOption('#period','all');
   await card(page,'Платёж тест').getByRole('button',{name:'Скрыть как неприменимое'}).click();
   assert.equal(await card(page,'Платёж тест').count(),0);
+  await page.selectOption('#status-filter','all'); assert.equal(await card(page,'Платёж тест').count(),1);
   let event=(await stored(page)).custom[0]; assert.equal(event.status,'not-applicable'); assert.equal(event.previousStatus,'paid'); assert.equal(event.previousCompleted,'2027-01-10');
   await page.selectOption('#status-filter','not-applicable'); assert.equal(await card(page,'Платёж тест').count(),1);
   await card(page,'Платёж тест').getByRole('button',{name:'Вернуть в список'}).click();
@@ -77,6 +78,7 @@ test('встроенные события: ограничения профиля
   assert.equal(await card(page,ausn).count(),0); await page.selectOption('#status-filter','not-applicable');
   await card(page,ausn).locator('[data-applicability]').click(); await page.selectOption('#status-filter','all'); await open(page,ausn);
   assert.equal(await page.locator('#event-form [name=status]').inputValue(),'completed'); assert.equal(await page.locator('#event-form [name=completed]').inputValue(),'2027-01-11');
+  await page.selectOption('#status-filter','applicable');
   await page.selectOption('#event-form [name=status]','not-applicable'); await submit(page);
   assert.equal(await card(page,ausn).count(),0); await page.selectOption('#status-filter','not-applicable');
   await open(page,ausn); await page.click('#restore-status'); await submit(page);
