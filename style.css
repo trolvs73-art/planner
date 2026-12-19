@@ -9,3 +9,8 @@
 .reminders{padding:20px 24px;margin:20px 0}.reminders h2{font-size:18px}.reminders .no-events{padding:12px 0;text-align:left}#period-error{color:#a42828;font-size:12px}
 
 .chip.payment,.chip.unpaid{background:#fff0df;color:#9b4700}
+
+/* Фирменные кнопки: тёмно-синий и оранжевый с белым текстом. */
+button,.button,header button,header .button,.secondary,.event button,.tabs button,.close{background:#152d4b;color:#fff}
+.danger,.event button[data-applicability],.tabs button.active{background:#ad5000;color:#fff}
+.day{background:#284b70;color:#fff}.day.selected{background:#ad5000;color:#fff;border-color:#ad5000}.day small{color:#fff}.day:disabled{background:transparent;color:inherit}
