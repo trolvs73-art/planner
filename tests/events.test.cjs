@@ -42,11 +42,11 @@ test('пользовательский платёж: проверка полей
   assert.match(await page.locator('#event-form [name=completed]').inputValue(), /^\d{4}-\d{2}-\d{2}$/);
   await page.fill('#event-form [name=completed]','2027-01-10'); await submit(page);
   await page.reload(); await page.selectOption('#period','all');
-  await card(page,'Платёж тест').locator('[data-applicability]').click();
+  await card(page,'Платёж тест').getByRole('button',{name:'Скрыть как неприменимое'}).click();
   assert.equal(await card(page,'Платёж тест').count(),0);
   let event=(await stored(page)).custom[0]; assert.equal(event.status,'not-applicable'); assert.equal(event.previousStatus,'paid'); assert.equal(event.previousCompleted,'2027-01-10');
   await page.selectOption('#status-filter','not-applicable'); assert.equal(await card(page,'Платёж тест').count(),1);
-  await card(page,'Платёж тест').locator('[data-applicability]').click();
+  await card(page,'Платёж тест').getByRole('button',{name:'Вернуть в список'}).click();
   event=(await stored(page)).custom[0]; assert.equal(event.status,'paid'); assert.equal(event.completed,'2027-01-10');
   await page.selectOption('#status-filter','all'); await open(page,'Платёж тест');
   await page.selectOption('#event-form [name=status]','sent'); page.once('dialog',d=>d.dismiss()); await submit(page);
