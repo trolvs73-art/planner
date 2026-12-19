@@ -141,15 +141,16 @@ test('налоги профиля скрывают водный налог и с
 
 test('при АУСН плановые персонифицированные сведения и ЕФС-1 скрыты, кадровая подсказка доступна', async t => {
   const page=await setup(t,true);
-  const personal='персонифицированные сведения', injury='ЕФС-1 с разделом 2', staff='подраздел 1.2 формы ЕФС-1';
-  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),0);
+  const personal='персонифицированные сведения', injury='ЕФС-1 с разделом 2', staff='подраздел 1.2 формы ЕФС-1', excluded=[personal,injury,staff,'РСВ за 2026','налог на прибыль за 1 квартал','страховые взносы по единому тарифу','налог на профессиональный доход'];
+  assert.equal(await card(page,'страховые взносы на травматизм в СФР').count(),1);
+  for(const title of excluded) assert.equal(await card(page,title).count(),0);
   assert.equal(await page.locator('#hints').getByText('Кадровые сведения по форме ЕФС-1').count(),1);
   await page.click('#edit-profile'); await page.uncheck('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
-  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),1);
+  for(const title of excluded) assert.equal(await card(page,title).count(),1);
   await open(page,staff); await page.selectOption('#event-form [name=status]','review'); await submit(page);
   await page.click('#edit-profile'); await page.check('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
   await page.reload(); await page.selectOption('#period','all');
-  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),0);
+  for(const title of excluded) assert.equal(await card(page,title).count(),0);
   await page.click('#edit-profile'); await page.uncheck('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
   await open(page,staff); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');
 });

@@ -121,7 +121,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -284,7 +287,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -298,7 +304,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -357,7 +366,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
