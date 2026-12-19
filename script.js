@@ -186,7 +186,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": "Отдельную форму можно не сдавать, если сведения за этот месяц отражены в разделе 3 РСВ.",
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -200,7 +203,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -214,7 +220,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": true,
       "other": "По работникам, по которым требуется представить сведения о страховом стаже.",
-      "uncertain": true
+      "uncertain": true,
+      "excludedRegimes": [
+        "АУСН"
+      ]
     }
   },
   {
@@ -431,7 +440,7 @@ const getStatus=e=>e.status||(e.done?(e.type==='payment'?'paid':'completed'):ini
 const isOpen=e=>!finalStatus(e.status)&&e.status!=='not-applicable';
 let view='list',calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDay=today(),editingProfile=null,editingEvent=null;
 function profile(){return state.profiles.find(p=>p.id===state.active)}
-function relevant(e,p){const c=e.conditions;return (!c.entities||c.entities.includes(p.entity))&&(!c.regimes||c.regimes.some(r=>p.regimes.includes(r)))&&(c.employees===null||c.employees===p.employees)&&(!c.taxesAny||c.taxesAny.some(t=>p[t]!==false))}
+function relevant(e,p){const c=e.conditions;return (!c.entities||c.entities.includes(p.entity))&&(!c.regimes||c.regimes.some(r=>p.regimes.includes(r)))&&(!c.excludedRegimes||!c.excludedRegimes.some(r=>p.regimes.includes(r)))&&(c.employees===null||c.employees===p.employees)&&(!c.taxesAny||c.taxesAny.some(t=>p[t]!==false))}
 function allEvents(){let p=profile();if(!p)return [];return BUILTIN.filter(e=>relevant(e,p)).map(e=>{const edit=p.edits[e.id]||{};return {...e,status:getStatus({...edit,type:e.type}),completed:edit.completed||'',amount:edit.amount??'',previousStatus:edit.previousStatus,previousCompleted:edit.previousCompleted,builtin:true}}).concat(p.custom.map(e=>({...e,status:getStatus(e),builtin:false}))).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,'ru'))}
 function bounds(){if($('period').value==='rolling')return rolling();if($('period').value==='2027')return {start:'2027-01-01',end:'2027-12-31'};return {start:'0000-01-01',end:'9999-12-31'}}
 function filtered(){const b=bounds(),tf=$('type-filter').value,sf=$('status-filter').value,q=$('search').value.trim().toLowerCase();return allEvents().filter(e=>e.date>=b.start&&e.date<=b.end&&(tf==='all'||e.type===tf)&&((sf==='all'&&e.status!=='not-applicable')||(sf==='open'&&isOpen(e))||(sf==='done'&&finalStatus(e.status))||(sf==='overdue'&&isOpen(e)&&e.date<today())||sf===e.status)&&(!q||(e.title+' '+(e.description||'')).toLowerCase().includes(q)))}

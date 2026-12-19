@@ -63,8 +63,7 @@ test('пользовательский платёж: проверка полей
 test('встроенные события: ограничения профиля, неизменяемые поля и сохранение отметок', async t => {
   const page=await setup(t,true); const ausn='Внести в личный кабинет данные о доходах';
   const staff='подраздел 1.2 формы ЕФС-1';
-  assert.equal(await card(page,ausn).count(),1); assert.equal(await card(page,staff).count(),1);
-  assert.match(await card(page,staff).innerText(),/Проверьте применимость/);
+  assert.equal(await card(page,ausn).count(),1); assert.equal(await card(page,staff).count(),0);
   await open(page,ausn);
   for(const name of ['title','type','date','description']) assert.equal(await page.locator(`#event-form [name=${name}]`).isDisabled(),true);
   assert.equal(await page.locator('#delete-event').isHidden(),true);
@@ -138,4 +137,19 @@ test('налоги профиля скрывают водный налог и с
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('tax-planner-v1')));
   assert.equal(data.profiles[0].waterTax,true); assert.equal(data.profiles[1].waterTax,false);
   await page.selectOption('#profile',data.profiles[0].id); assert.equal(await card(page,report).count(),1);
+});
+
+test('при АУСН плановые персонифицированные сведения и ЕФС-1 скрыты, кадровая подсказка доступна', async t => {
+  const page=await setup(t,true);
+  const personal='персонифицированные сведения', injury='ЕФС-1 с разделом 2', staff='подраздел 1.2 формы ЕФС-1';
+  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),0);
+  assert.equal(await page.locator('#hints').getByText('Кадровые сведения по форме ЕФС-1').count(),1);
+  await page.click('#edit-profile'); await page.uncheck('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
+  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),1);
+  await open(page,staff); await page.selectOption('#event-form [name=status]','review'); await submit(page);
+  await page.click('#edit-profile'); await page.check('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
+  await page.reload(); await page.selectOption('#period','all');
+  for(const title of [personal,injury,staff]) assert.equal(await card(page,title).count(),0);
+  await page.click('#edit-profile'); await page.uncheck('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
+  await open(page,staff); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');
 });
