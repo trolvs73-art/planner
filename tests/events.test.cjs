@@ -101,3 +101,18 @@ test('отчётность и встроенный платёж сохраняю
   await page.reload(); await page.selectOption('#period','all'); await open(page,payment);
   assert.equal(await page.locator('#event-form [name=amount]').inputValue(),'0');
 });
+
+test('НДС и акцизы отбираются по профилю и сохраняются после перезагрузки', async t => {
+  const page=await setup(t); const vat='декларацию по НДС', excise='Акцизы при импорте', joint='декларацию по косвенным налогам', exempt='журнал учета счетов-фактур';
+  assert.equal(await card(page,vat).count(),1); assert.equal(await card(page,excise).count(),1);
+  await open(page,vat); await page.selectOption('#event-form [name=status]','review'); await submit(page);
+  await page.click('#edit-profile'); await page.selectOption('#profile-form [name=vat]','no'); await page.selectOption('#profile-form [name=excise]','yes'); await page.click('#profile-form button:not([type])');
+  assert.equal(await card(page,vat).count(),0); assert.equal(await card(page,excise).count(),1); assert.equal(await card(page,joint).count(),1); assert.equal(await card(page,exempt).count(),1);
+  await page.reload(); await page.selectOption('#period','all');
+  assert.equal(await card(page,vat).count(),0); assert.equal((await stored(page)).vat,false); assert.equal((await stored(page)).excise,true);
+  await page.click('#edit-profile'); assert.equal(await page.locator('#profile-form [name=vat]').inputValue(),'no'); await page.selectOption('#profile-form [name=excise]','no'); await page.click('#profile-form button:not([type])');
+  assert.equal(await card(page,vat).count(),0); assert.equal(await card(page,excise).count(),0); assert.equal(await card(page,joint).count(),0); assert.equal(await card(page,exempt).count(),1);
+  await page.click('#edit-profile'); await page.selectOption('#profile-form [name=vat]','yes'); await page.click('#profile-form button:not([type])');
+  assert.equal(await card(page,vat).count(),1); assert.equal(await card(page,joint).count(),1); assert.equal(await card(page,excise).count(),0);
+  await open(page,vat); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');
+});
