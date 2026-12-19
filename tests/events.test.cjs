@@ -1,3 +1,4 @@
+const {openProfile,completeSecurity,reload}=require('./helpers.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -10,13 +11,13 @@ async function setup(t, workers = false) {
   const browser = await chromium.launch(chrome ? { executablePath:chrome, headless:true } : { headless:true });
   t.after(() => browser.close());
   const context = await browser.newContext({offline:true}); const page = await context.newPage();
-  await page.goto(url); await page.click('#add-profile'); await page.fill('#profile-form [name=name]','Профиль');
+  await page.goto(url); await openProfile(page); await page.fill('#profile-form [name=name]','Профиль');
   await page.check('[name=regimes][value="УСН"]'); await page.check('[name=regimes][value="АУСН"]');
   if (workers) await page.check('#profile-form [name=employees]');
   await page.click('#profile-form button:not([type])'); await page.selectOption('#period','all');
   return page;
 }
-const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('tax-planner-v1')).profiles[0]);
+const stored = page => page.evaluate(() => JSON.parse(JSON.stringify(state)).profiles[0]);
 const submit = page => page.click('#event-form button:not([type])');
 const card = (page,title) => page.locator('#events article.event').filter({has:page.locator('h3', {hasText:title})});
 const open = (page,title) => card(page,title).locator('[data-event]').click();
@@ -41,7 +42,7 @@ test('пользовательский платёж: проверка полей
   await page.selectOption('#event-form [name=status]','paid');
   assert.match(await page.locator('#event-form [name=completed]').inputValue(), /^\d{4}-\d{2}-\d{2}$/);
   await page.fill('#event-form [name=completed]','2027-01-10'); await submit(page);
-  await page.reload(); await page.selectOption('#period','all');
+  await reload(page); await page.selectOption('#period','all');
   await card(page,'Платёж тест').getByRole('button',{name:'Скрыть как неприменимое'}).click();
   assert.equal(await card(page,'Платёж тест').count(),0);
   await page.selectOption('#status-filter','all'); assert.equal(await card(page,'Платёж тест').count(),1);
@@ -74,7 +75,7 @@ test('встроенные события: ограничения профиля
   await page.click('#edit-profile'); await page.check('[name=regimes][value="АУСН"]'); await page.check('[name=employees]'); await page.click('#profile-form button:not([type])');
   await open(page,ausn); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');
   await page.selectOption('#event-form [name=status]','completed'); await page.fill('#event-form [name=completed]','2027-01-11'); await submit(page);
-  await card(page,ausn).locator('[data-applicability]').click(); assert.equal(await card(page,ausn).count(),0); await page.reload(); await page.selectOption('#period','all');
+  await card(page,ausn).locator('[data-applicability]').click(); assert.equal(await card(page,ausn).count(),0); await reload(page); await page.selectOption('#period','all');
   assert.equal(await card(page,ausn).count(),0); await page.selectOption('#status-filter','not-applicable');
   await card(page,ausn).locator('[data-applicability]').click(); await page.selectOption('#status-filter','all'); await open(page,ausn);
   assert.equal(await page.locator('#event-form [name=status]').inputValue(),'completed'); assert.equal(await page.locator('#event-form [name=completed]').inputValue(),'2027-01-11');
@@ -99,7 +100,7 @@ test('отчётность и встроенный платёж сохраняю
   await page.fill('#event-form [name=amount]','-1'); await submit(page);
   assert.equal(await page.locator('#event-dialog').evaluate(e=>e.open),true);
   await page.fill('#event-form [name=amount]','0'); await submit(page);
-  await page.reload(); await page.selectOption('#period','all'); await open(page,payment);
+  await reload(page); await page.selectOption('#period','all'); await open(page,payment);
   assert.equal(await page.locator('#event-form [name=amount]').inputValue(),'0');
 });
 
@@ -109,7 +110,7 @@ test('НДС и акцизы отбираются по профилю и сох�
   await open(page,vat); await page.selectOption('#event-form [name=status]','review'); await submit(page);
   await page.click('#edit-profile'); await page.selectOption('#profile-form [name=vat]','no'); await page.selectOption('#profile-form [name=excise]','yes'); await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,vat).count(),0); assert.equal(await card(page,excise).count(),1); assert.equal(await card(page,joint).count(),1); assert.equal(await card(page,exempt).count(),1);
-  await page.reload(); await page.selectOption('#period','all');
+  await reload(page); await page.selectOption('#period','all');
   assert.equal(await card(page,vat).count(),0); assert.equal((await stored(page)).vat,false); assert.equal((await stored(page)).excise,true);
   await page.click('#edit-profile'); assert.equal(await page.locator('#profile-form [name=vat]').inputValue(),'no'); await page.selectOption('#profile-form [name=excise]','no'); await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,vat).count(),0); assert.equal(await card(page,excise).count(),0); assert.equal(await card(page,joint).count(),0); assert.equal(await card(page,exempt).count(),1);
@@ -127,16 +128,16 @@ test('налоги профиля скрывают водный налог и с
   await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,report).count(),0); assert.equal(await card(page,payment).count(),0); assert.equal(await card(page,mineralReport).count(),0); assert.equal(await card(page,mineralPayment).count(),0); assert.equal(await card(page,trade).count(),0);
   assert.equal(await card(page,'декларацию по НДС').count(),1);
-  await page.reload(); await page.selectOption('#period','all');
+  await reload(page); await page.selectOption('#period','all');
   assert.equal(await card(page,report).count(),0);
   await page.click('#edit-profile');
   for(const key of ['waterTax','landTax','transportTax','propertyTax','mineralTax','tradeLevy']) assert.equal(await page.locator(`#profile-form [name=${key}]`).inputValue(),'no');
   await page.selectOption('#profile-form [name=waterTax]','yes'); await page.selectOption('#profile-form [name=mineralTax]','yes'); await page.selectOption('#profile-form [name=tradeLevy]','yes'); await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,report).count(),1); assert.equal(await card(page,payment).count(),1); assert.equal(await card(page,mineralReport).count(),1); assert.equal(await card(page,mineralPayment).count(),2); assert.equal(await card(page,trade).count(),1);
   await open(page,report); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review'); await page.click('#event-dialog [data-close]');
-  await page.click('#add-profile'); await page.fill('#profile-form [name=name]','Второй'); await page.check('[name=regimes][value="УСН"]'); await page.selectOption('#profile-form [name=waterTax]','no'); await page.click('#profile-form button:not([type])');
+  await openProfile(page); await page.fill('#profile-form [name=name]','Второй'); await page.check('[name=regimes][value="УСН"]'); await page.selectOption('#profile-form [name=waterTax]','no'); await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,report).count(),0);
-  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('tax-planner-v1')));
+  const data=await page.evaluate(()=>JSON.parse(JSON.stringify(state)));
   assert.equal(data.profiles[0].waterTax,true); assert.equal(data.profiles[1].waterTax,false);
   await page.selectOption('#profile',data.profiles[0].id); assert.equal(await card(page,report).count(),1);
 });
@@ -151,7 +152,7 @@ test('при АУСН плановые персонифицированные с
   for(const title of excluded) assert.equal(await card(page,title).count(),1);
   await open(page,staff); await page.selectOption('#event-form [name=status]','review'); await submit(page);
   await page.click('#edit-profile'); await page.check('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
-  await page.reload(); await page.selectOption('#period','all');
+  await reload(page); await page.selectOption('#period','all');
   for(const title of excluded) assert.equal(await card(page,title).count(),0);
   await page.click('#edit-profile'); await page.uncheck('[name=regimes][value="АУСН"]'); await page.click('#profile-form button:not([type])');
   await open(page,staff); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');

@@ -1,3 +1,4 @@
+const {openProfile,completeSecurity,reload}=require('./helpers.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -12,19 +13,19 @@ async function start(options = {}) {
   return { browser, context, page: await context.newPage() };
 }
 async function create(page, name, entity, regimes, employees = false) {
-  await page.click('#add-profile');
+  await openProfile(page);
   await page.fill('#profile-form [name=name]', name);
   await page.selectOption('#profile-form [name=entity]', entity);
   for (const regime of regimes) await page.check(`#profile-form [name=regimes][value="${regime}"]`);
   if (employees) await page.check('#profile-form [name=employees]');
   await page.click('#profile-form button[type=submit], #profile-form button:not([type])');
 }
-async function state(page) { return page.evaluate(() => JSON.parse(localStorage.getItem('tax-planner-v1'))); }
+async function state(page) { return page.evaluate(() => JSON.parse(JSON.stringify(state))); }
 
 test('профили с одинаковыми названиями сохраняются независимо и восстанавливаются', async t => {
   const {browser, context, page} = await start(); t.after(() => browser.close());
   await page.goto(url);
-  await page.click('#add-profile');
+  await openProfile(page);
   await page.fill('#profile-form [name=name]', '   ');
   await page.click('#profile-form button:not([type])');
   assert.equal(await page.locator('#profile-dialog').evaluate(e => e.open), true);
@@ -50,7 +51,7 @@ test('профили с одинаковыми названиями сохран
   await page.fill('#profile-form [name=name]', 'Организация');
   await page.check('[name=employees]');
   await page.click('#profile-form button:not([type])');
-  await page.reload();
+  await reload(page);
   saved = await state(page);
   assert.equal(await page.locator('#profile').inputValue(), second);
   assert.equal(saved.profiles[0].name, 'Компания');
@@ -60,7 +61,7 @@ test('профили с одинаковыми названиями сохран
   assert.equal(saved.profiles[1].name, 'Организация');
   assert.equal(saved.profiles[1].employees, true);
   await page.selectOption('#profile', first);
-  await page.reload();
+  await reload(page);
   assert.equal(await page.locator('#profile').inputValue(), first);
   await page.click('#edit-profile');
   page.once('dialog', d => d.dismiss());
@@ -80,7 +81,7 @@ test('ошибка записи явно видна, а профиль дост�
   const {browser, context, page} = await start({ viewport: {width: 390, height: 844} }); t.after(() => browser.close());
   await context.addInitScript(() => { Storage.prototype.setItem = function() { throw new DOMException('full', 'QuotaExceededError'); }; });
   await page.goto(url);
-  await page.click('#add-profile');
+  await openProfile(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.click('#profile-dialog [data-close]');
   await create(page, 'ИП', 'ip', ['УСН']);
@@ -93,7 +94,7 @@ test('старый профиль с одним режимом открывае�
   const {browser, page} = await start(); t.after(() => browser.close());
   await page.goto(url);
   await page.evaluate(() => localStorage.setItem('tax-planner-v1', JSON.stringify({version:1,active:'old',profiles:[{id:'old',name:'ИП',entity:'ip',regime:'АУСН',employees:false,custom:[{id:'event',title:'Своя задача',date:'2027-01-10',type:'other'}],edits:{}}]})));
-  await page.reload(); await page.click('#edit-profile');
+  await reload(page); await page.click('#edit-profile');
   assert.equal(await page.locator('[name=regimes][value="АУСН"]').isChecked(), true);
   await page.check('[name=regimes][value="ПСН"]');
   await page.click('#profile-form button:not([type])');
