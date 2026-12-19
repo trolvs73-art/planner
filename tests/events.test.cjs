@@ -43,6 +43,7 @@ test('пользовательский платёж: проверка полей
   await page.fill('#event-form [name=completed]','2027-01-10'); await submit(page);
   await page.reload(); await page.selectOption('#period','all');
   await card(page,'Платёж тест').locator('[data-applicability]').click();
+  assert.equal(await card(page,'Платёж тест').count(),0);
   let event=(await stored(page)).custom[0]; assert.equal(event.status,'not-applicable'); assert.equal(event.previousStatus,'paid'); assert.equal(event.previousCompleted,'2027-01-10');
   await page.selectOption('#status-filter','not-applicable'); assert.equal(await card(page,'Платёж тест').count(),1);
   await card(page,'Платёж тест').locator('[data-applicability]').click();
@@ -73,10 +74,12 @@ test('встроенные события: ограничения профиля
   await page.click('#edit-profile'); await page.check('[name=regimes][value="АУСН"]'); await page.check('[name=employees]'); await page.click('#profile-form button:not([type])');
   await open(page,ausn); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review');
   await page.selectOption('#event-form [name=status]','completed'); await page.fill('#event-form [name=completed]','2027-01-11'); await submit(page);
-  await card(page,ausn).locator('[data-applicability]').click(); await page.reload(); await page.selectOption('#period','all');
-  await card(page,ausn).locator('[data-applicability]').click(); await open(page,ausn);
+  await card(page,ausn).locator('[data-applicability]').click(); assert.equal(await card(page,ausn).count(),0); await page.reload(); await page.selectOption('#period','all');
+  assert.equal(await card(page,ausn).count(),0); await page.selectOption('#status-filter','not-applicable');
+  await card(page,ausn).locator('[data-applicability]').click(); await page.selectOption('#status-filter','all'); await open(page,ausn);
   assert.equal(await page.locator('#event-form [name=status]').inputValue(),'completed'); assert.equal(await page.locator('#event-form [name=completed]').inputValue(),'2027-01-11');
   await page.selectOption('#event-form [name=status]','not-applicable'); await submit(page);
+  assert.equal(await card(page,ausn).count(),0); await page.selectOption('#status-filter','not-applicable');
   await open(page,ausn); await page.click('#restore-status'); await submit(page);
   assert.equal((await stored(page)).edits['cal27-0001'].status,'completed');
   assert.equal((await stored(page)).edits['cal27-0001'].completed,'2027-01-11');
