@@ -119,20 +119,20 @@ test('НДС и акцизы отбираются по профилю и сох�
 });
 
 test('налоги профиля скрывают водный налог и сохраняются независимо', async t => {
-  const page=await setup(t); const report='декларацию по водному налогу', payment='водный налог за 4 квартал', mineralReport='декларацию по НДПИ', mineralPayment='НДПИ за декабрь 2026 г';
-  assert.equal(await card(page,report).count(),1); assert.equal(await card(page,payment).count(),1); assert.equal(await card(page,mineralReport).count(),1); assert.equal(await card(page,mineralPayment).count(),2);
+  const page=await setup(t); const report='декларацию по водному налогу', payment='водный налог за 4 квартал', mineralReport='декларацию по НДПИ', mineralPayment='НДПИ за декабрь 2026 г', trade='торговый сбор за 4 квартал';
+  assert.equal(await card(page,report).count(),1); assert.equal(await card(page,payment).count(),1); assert.equal(await card(page,mineralReport).count(),1); assert.equal(await card(page,mineralPayment).count(),2); assert.equal(await card(page,trade).count(),1);
   await open(page,report); await page.selectOption('#event-form [name=status]','review'); await submit(page);
   await page.click('#edit-profile');
-  for(const key of ['waterTax','landTax','transportTax','propertyTax','mineralTax']) await page.selectOption(`#profile-form [name=${key}]`,'no');
+  for(const key of ['waterTax','landTax','transportTax','propertyTax','mineralTax','tradeLevy']) await page.selectOption(`#profile-form [name=${key}]`,'no');
   await page.click('#profile-form button:not([type])');
-  assert.equal(await card(page,report).count(),0); assert.equal(await card(page,payment).count(),0); assert.equal(await card(page,mineralReport).count(),0); assert.equal(await card(page,mineralPayment).count(),0);
+  assert.equal(await card(page,report).count(),0); assert.equal(await card(page,payment).count(),0); assert.equal(await card(page,mineralReport).count(),0); assert.equal(await card(page,mineralPayment).count(),0); assert.equal(await card(page,trade).count(),0);
   assert.equal(await card(page,'декларацию по НДС').count(),1);
   await page.reload(); await page.selectOption('#period','all');
   assert.equal(await card(page,report).count(),0);
   await page.click('#edit-profile');
-  for(const key of ['waterTax','landTax','transportTax','propertyTax','mineralTax']) assert.equal(await page.locator(`#profile-form [name=${key}]`).inputValue(),'no');
-  await page.selectOption('#profile-form [name=waterTax]','yes'); await page.selectOption('#profile-form [name=mineralTax]','yes'); await page.click('#profile-form button:not([type])');
-  assert.equal(await card(page,report).count(),1); assert.equal(await card(page,payment).count(),1); assert.equal(await card(page,mineralReport).count(),1); assert.equal(await card(page,mineralPayment).count(),2);
+  for(const key of ['waterTax','landTax','transportTax','propertyTax','mineralTax','tradeLevy']) assert.equal(await page.locator(`#profile-form [name=${key}]`).inputValue(),'no');
+  await page.selectOption('#profile-form [name=waterTax]','yes'); await page.selectOption('#profile-form [name=mineralTax]','yes'); await page.selectOption('#profile-form [name=tradeLevy]','yes'); await page.click('#profile-form button:not([type])');
+  assert.equal(await card(page,report).count(),1); assert.equal(await card(page,payment).count(),1); assert.equal(await card(page,mineralReport).count(),1); assert.equal(await card(page,mineralPayment).count(),2); assert.equal(await card(page,trade).count(),1);
   await open(page,report); assert.equal(await page.locator('#event-form [name=status]').inputValue(),'review'); await page.click('#event-dialog [data-close]');
   await page.click('#add-profile'); await page.fill('#profile-form [name=name]','Второй'); await page.check('[name=regimes][value="УСН"]'); await page.selectOption('#profile-form [name=waterTax]','no'); await page.click('#profile-form button:not([type])');
   assert.equal(await card(page,report).count(),0);
