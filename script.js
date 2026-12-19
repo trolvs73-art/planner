@@ -152,7 +152,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "taxesAny": [
+        "waterTax"
+      ]
     }
   },
   {
@@ -166,7 +169,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "taxesAny": [
+        "mineralTax"
+      ]
     }
   },
   {
@@ -297,7 +303,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "taxesAny": [
+        "waterTax"
+      ]
     }
   },
   {
@@ -353,7 +362,10 @@ const BUILTIN = [
       "regimes": null,
       "employees": null,
       "other": null,
-      "uncertain": true
+      "uncertain": true,
+      "taxesAny": [
+        "mineralTax"
+      ]
     }
   }
 ];
@@ -426,12 +438,12 @@ function filtered(){const b=bounds(),tf=$('type-filter').value,sf=$('status-filt
 function render(){const p=profile();$('profile').innerHTML=state.profiles.length?state.profiles.map(x=>`<option value="${escapeHTML(x.id)}" ${x.id===state.active?'selected':''}>${escapeHTML(x.name)} · ${escapeHTML(x.regimes.join(", "))}</option>`).join(''):'<option>Нет профилей</option>';$('empty').hidden=!!p;$('app').hidden=!p;$('edit-profile').disabled=!p;if(!p)return;let events=filtered(),period=allEvents().filter(e=>e.date>=bounds().start&&e.date<=bounds().end),open=period.filter(isOpen),payments=open.filter(e=>e.type==='payment');$('pending').textContent=open.length;$('overdue').textContent=open.filter(e=>e.date<today()).length;$('total').textContent=money(payments.reduce((n,e)=>n+(Number(e.amount)||0),0));const b=bounds();$('period-label').textContent=$('period').value==='all'?'Все сохранённые события':`${formatDate(b.start)} — ${formatDate(b.end)}`;$('count').textContent=`Найдено: ${events.length}`;$('list-view').classList.toggle('active',view==='list');$('calendar-view').classList.toggle('active',view==='calendar');$('events').hidden=view!=='list';$('calendar').hidden=view!=='calendar';$('events').innerHTML=eventsHTML(events);$('hints').innerHTML=HINTS.filter(h=>relevant(h,p)).map(h=>`<article><h3>${escapeHTML(h.title)}</h3><p>${escapeHTML(h.text)}</p><p>При необходимости добавьте событие вручную.</p></article>`).join('');if(view==='calendar')renderCalendar(events)}
 function eventsHTML(events){if(!events.length)return '<div class="no-events">Событий не найдено. Измените фильтры или добавьте своё событие.</div>';return events.map(e=>{const late=isOpen(e)&&e.date<today(),status=statusOptions(e.type).find(([value])=>value===e.status)?.[1]||e.status;let detail=e.type==='payment'&&e.amount!==''&&e.amount!=null?`<p>К оплате: ${money(e.amount)}</p>`:'';return `<article class="event"><div class="date">${escapeHTML(formatDate(e.date).slice(0,5))}<small>${escapeHTML(e.date.slice(0,4))}</small></div><div><h3>${escapeHTML(e.title)}</h3>${e.description?`<p>${escapeHTML(e.description)}</p>`:''}${e.builtin&&e.conditions.uncertain?`<p>Проверьте применимость${e.conditions.other?': '+escapeHTML(e.conditions.other):'.'}</p>`:''}${detail}<div class="chips"><span class="chip">${e.type==='payment'?'Платёж':e.type==='report'?'Отчётность':'Действие'}</span><span class="chip ${finalStatus(e.status)?'done':late?'late':''}">${escapeHTML(status)}</span>${late?'<span class="chip late">Просрочено</span>':''}${e.completed?`<span class="chip done">Дата: ${escapeHTML(formatDate(e.completed))}</span>`:''}${e.builtin?'<span class="chip done">Календарь 2027</span>':''}</div></div><div class="event-actions"><button data-event="${escapeHTML(e.id)}">Открыть</button><button data-applicability="${escapeHTML(e.id)}">${e.status==='not-applicable'?'Вернуть в список':'Скрыть как неприменимое'}</button></div></article>`}).join('')}
 function renderCalendar(events){$('month-label').textContent=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(calendarMonth);const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let html=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div class="weekday">${x}</div>`).join('');for(let i=0;i<offset;i++)html+='<button class="day" disabled></button>';for(let d=1;d<=n;d++){let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,count=events.filter(e=>e.date===date).length;html+=`<button class="day ${date===selectedDay?'selected':''}" data-day="${date}">${d}${count?`<small>${count} соб.</small>`:''}</button>`}$('grid').innerHTML=html;$('day-events').innerHTML=`<h3>${formatDate(selectedDay)}</h3>`+eventsHTML(events.filter(e=>e.date===selectedDay))}
-function openProfile(p){editingProfile=p?.id||null;const f=$('profile-form');f.reset();f.elements.name.value=p?.name||'';f.elements.entity.value=p?.entity||'ip';for(const input of f.querySelectorAll('[name="regimes"]'))input.checked=!!p?.regimes.includes(input.value);f.elements.employees.checked=!!p?.employees;for(const key of ['vat','excise'])f.elements[key].value=p?.[key]===true?'yes':p?.[key]===false?'no':'';$('regimes-error').hidden=true;$('profile-title').textContent=p?'Настройка профиля':'Новый профиль';$('delete-profile').hidden=!p;$('profile-dialog').showModal()}
+function openProfile(p){editingProfile=p?.id||null;const f=$('profile-form');f.reset();f.elements.name.value=p?.name||'';f.elements.entity.value=p?.entity||'ip';for(const input of f.querySelectorAll('[name="regimes"]'))input.checked=!!p?.regimes.includes(input.value);f.elements.employees.checked=!!p?.employees;for(const key of ['vat','excise','waterTax','landTax','transportTax','propertyTax','mineralTax'])f.elements[key].value=p?.[key]===true?'yes':p?.[key]===false?'no':'';$('regimes-error').hidden=true;$('profile-title').textContent=p?'Настройка профиля':'Новый профиль';$('delete-profile').hidden=!p;$('profile-dialog').showModal()}
 function setStatusOptions(type,status){const select=$('event-form').elements.status;select.innerHTML=statusOptions(type).map(([value,label])=>`<option value="${value}">${label}</option>`).join('');select.value=status||initialStatus(type)}
 function openEvent(e){editingEvent=e?.id||null;eventOriginal=e?{...e}:null;const f=$('event-form');f.reset();f.elements.title.value=e?.title||'';f.elements.title.setCustomValidity('');f.elements.date.value=e?.date||today();f.elements.type.value=e?.type||'report';f.elements.description.value=e?.description||'';f.elements.amount.value=e?.amount??'';f.elements.completed.value=e?.completed||'';for(const key of ['title','date','description'])f.elements[key].disabled=!!e?.builtin;f.elements.type.disabled=!!e;setStatusOptions(f.elements.type.value,e?.status);$('restore-status').hidden=e?.status!=='not-applicable';$('event-title').textContent=e?'Настройка события':'Новое событие';$('delete-event').hidden=!e||!!e.builtin;showAmount();$('event-dialog').showModal()}
 function showAmount(){$('amount-fields').hidden=$('event-form').elements.type.value!=='payment'}
 $('add-profile').onclick=$('empty-add').onclick=()=>openProfile();$('edit-profile').onclick=()=>openProfile(profile());$('profile').onchange=e=>{state.active=e.target.value;save();render()};
-$('profile-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,name=f.elements.name.value.trim(),regimes=Array.from(f.querySelectorAll('[name="regimes"]:checked'),input=>input.value);if(!name){f.elements.name.setCustomValidity('Укажите название профиля.');f.elements.name.reportValidity();return}if(!regimes.length){$('regimes-error').hidden=false;return}$('regimes-error').hidden=true;let p=state.profiles.find(x=>x.id===editingProfile);if(!p){p={id:uid(),custom:[],edits:{}};state.profiles.push(p)}Object.assign(p,{name,entity:f.elements.entity.value,regimes,employees:f.elements.employees.checked,vat:f.elements.vat.value===''?null:f.elements.vat.value==='yes',excise:f.elements.excise.value===''?null:f.elements.excise.value==='yes'});state.active=p.id;save();$('profile-dialog').close();render()};
+$('profile-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,name=f.elements.name.value.trim(),regimes=Array.from(f.querySelectorAll('[name="regimes"]:checked'),input=>input.value);if(!name){f.elements.name.setCustomValidity('Укажите название профиля.');f.elements.name.reportValidity();return}if(!regimes.length){$('regimes-error').hidden=false;return}$('regimes-error').hidden=true;let p=state.profiles.find(x=>x.id===editingProfile);if(!p){p={id:uid(),custom:[],edits:{}};state.profiles.push(p)}Object.assign(p,{name,entity:f.elements.entity.value,regimes,employees:f.elements.employees.checked,vat:f.elements.vat.value===''?null:f.elements.vat.value==='yes',excise:f.elements.excise.value===''?null:f.elements.excise.value==='yes',waterTax:f.elements.waterTax.value===''?null:f.elements.waterTax.value==='yes',landTax:f.elements.landTax.value===''?null:f.elements.landTax.value==='yes',transportTax:f.elements.transportTax.value===''?null:f.elements.transportTax.value==='yes',propertyTax:f.elements.propertyTax.value===''?null:f.elements.propertyTax.value==='yes',mineralTax:f.elements.mineralTax.value===''?null:f.elements.mineralTax.value==='yes'});state.active=p.id;save();$('profile-dialog').close();render()};
 $('profile-form').elements.name.addEventListener('input',e=>e.target.setCustomValidity(''));
 $('profile-form').querySelectorAll('[name="regimes"]').forEach(input=>input.addEventListener('change',()=>{$('regimes-error').hidden=true}));
 $('delete-profile').onclick=()=>{if(confirm('Удалить профиль и все его данные?')){const index=state.profiles.findIndex(p=>p.id===editingProfile);state.profiles.splice(index,1);state.active=state.profiles[index]?.id||state.profiles[index-1]?.id||null;save();$('profile-dialog').close();render()}};
