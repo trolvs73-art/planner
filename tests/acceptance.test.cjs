@@ -10,7 +10,7 @@ test('ключевые действия доступны с клавиатуры
  await createProfile(page);await page.locator('#add-event').focus();await page.keyboard.press('Enter');assert.equal(await page.getByRole('dialog',{name:'Новое событие'}).isVisible(),true);
  await page.fill('#event-form [name=title]','Отменён');await page.keyboard.press('Escape');assert.equal(await page.locator('#event-dialog').evaluate(e=>e.open),false);
  const chooser=page.waitForEvent('filechooser');await page.locator('#import-button').focus();await page.keyboard.press('Enter');assert.equal((await chooser).isMultiple(),false);
- const download=page.waitForEvent('download');await page.locator('#export').focus();await page.keyboard.press('Enter');assert.match((await download).suggestedFilename(),/\.json$/);
+ const download=page.waitForEvent('download');await page.locator('#export').focus();await page.keyboard.press('Enter');await page.fill('#security-password','Тестовый пароль 12345');await page.fill('#security-confirm','Тестовый пароль 12345');await page.locator('#security-submit').focus();await page.keyboard.press('Enter');assert.match((await download).suggestedFilename(),/\.json$/);
  await page.click('#calendar-view');assert.equal(await page.getByRole('button',{name:'Предыдущий месяц'}).isVisible(),true);assert.equal(await page.getByRole('button',{name:'Следующий месяц'}).isVisible(),true);
  assert.deepEqual(errors,[]);
 });
